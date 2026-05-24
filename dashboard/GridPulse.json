@@ -1,0 +1,70 @@
+{
+  "name": "GridPulse",
+  "title": "GridPulse Energy Analytics",
+  "description": "Smart grid analytics dashboard backed by TimescaleDB (smart_grid database).",
+  "version": "1.0",
+  "database": "smart_grid",
+  "refreshIntervalSeconds": 30,
+  "apiBaseUrl": "http://localhost:8000/api",
+  "sections": [
+    {
+      "id": "live",
+      "label": "Live feed",
+      "title": "Live meter feed",
+      "description": "Ten most recent readings from the past hour, anchored to latest data in the grid.",
+      "endpoint": "/readings/recent",
+      "chartType": "card-grid",
+      "screenshot": "screenshots/01-live-feed.png",
+      "sql": "WITH latest AS (SELECT MAX(timestamp) AS ts FROM energy_readings) SELECT e.meter_id, e.timestamp, e.power, e.energy, e.voltage, e.current FROM energy_readings e CROSS JOIN latest WHERE e.timestamp >= latest.ts - INTERVAL '1 hour' ORDER BY e.timestamp DESC LIMIT 10;"
+    },
+    {
+      "id": "hourly",
+      "label": "Hourly compare",
+      "title": "Hourly load comparison",
+      "description": "Average power by clock hour — current day overlaid on the previous day.",
+      "endpoint": "/consumption/daily",
+      "chartType": "area-line",
+      "dataSource": "energy_readings_hourly",
+      "screenshot": "screenshots/02-hourly-compare.png"
+    },
+    {
+      "id": "week",
+      "label": "Week trend",
+      "title": "Seven-day energy curve",
+      "description": "Daily rollups from the continuous aggregate view.",
+      "endpoint": "/trends/weekly",
+      "chartType": "line",
+      "dataSource": "energy_readings_daily",
+      "screenshot": "screenshots/03-week-trend.png"
+    },
+    {
+      "id": "regions",
+      "label": "Regions",
+      "title": "Regional consumption",
+      "description": "Total energy in the last 30 days, grouped by the leading digit of each meter ID.",
+      "endpoint": "/energy/by-region",
+      "chartType": "horizontal-bar",
+      "dataSource": "energy_readings",
+      "screenshot": "screenshots/04-regions.png"
+    },
+    {
+      "id": "perf",
+      "label": "DB performance",
+      "title": "Database performance",
+      "description": "Benchmarks from compression, chunking, and raw vs aggregated query paths.",
+      "endpoint": "/performance",
+      "chartType": "tabbed-bars",
+      "tabs": ["Query speed", "Compression", "Chunk sizing"],
+      "screenshot": "screenshots/05-db-performance.png"
+    }
+  ],
+  "timescaledb": {
+    "hypertables": ["energy_readings", "energy_readings_3h", "energy_readings_week"],
+    "continuousAggregates": ["energy_readings_15min", "energy_readings_hourly", "energy_readings_daily"],
+    "chunkIntervals": {
+      "energy_readings": "1 day",
+      "energy_readings_3h": "3 hours",
+      "energy_readings_week": "1 week"
+    }
+  }
+}
